@@ -1,0 +1,207 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.04in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,graphicx,booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\diam}{diam}
+\DeclareMathOperator{\supp}{supp}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\setlength{\emergencystretch}{1.25em}
+\setlength{\abovedisplayskip}{9pt plus 2pt minus 2pt}
+\raggedbottom
+\widowpenalty=7000 \clubpenalty=7000
+\hypersetup{pdftitle={Forest flow relaxations for capacitated perfect matching}}
+\begin{document}
+\begin{center}\vspace*{.2em}
+{\LARGE\bfseries Forest flow relaxations for capacitated perfect matching\par}
+\end{center}
+\begin{abstract}
+A forest \(T\)-join of weight \(\lambda\) in a unit packing determines a compact relaxation of the odd-cut dominant. The cuts it retains are described by independent single-commodity flows on contracted graphs. Every omitted odd cut has load at least \(1+2\lambda\) at the current point. Consequently a fraction \(2\lambda/(1+2\lambda)\) of the segment to any point of the relaxation remains feasible, even with arbitrary edge upper bounds. This fraction is sharp on four vertices. Choosing a join of weight at least \(1/(|E|+1)\) gives geometric convergence for linear objectives. Sign-preserving compression and a final move to a vertex yield an exact algorithm for optimizing over a box-constrained perfect matching polytope with a strongly polynomial number of arithmetic operations. We give the flow formulations, the optimality certificate in the original edge variables, and an implementation of the compact subproblems.
+\end{abstract}
+
+\section{One forest for a family of odd cuts}
+
+Let \(G=(V,E)\) be a finite undirected loopless graph, \(T\subseteq V\) even, \(n=|V|\), \(m=|E|\). A \(T\)-join is an edge set with odd-degree vertex set \(T\). A cut \(\delta(S)\) is \(T\)-odd when \(|S\cap T|\) is odd. Denote its incidence row by \(a_S\). For \(\tau>0\) put
+\[
+ Q(\tau,u)=\{x\in\R^E:0\le x\le u,\ a_S x\ge\tau
+                            \text{ for all }T\text{-odd cuts}\}.
+\]
+The Edmonds--Johnson dominant theorem identifies the unit odd-cut system with the convex hull of the \(T\)-joins plus the nonnegative orthant \cite{ej,bar}. Barahona computes a fractional \(T\)-join packing under given capacities \cite{bar}. Ventura and Eisenbrand use the tight constraints of a given perfect matching to test optimality by a compact LP \cite{ve}. Our starting point is a fractional feasible point. A sufficiently heavy join in a packing gives a quantitative margin on every cut dropped from its relaxation.
+
+For a forest \(T\)-join \(J\), define \(Q_J(\tau,u)\) by retaining the box and just the cuts crossed by one edge of \(J\). Every such cut is \(T\)-odd by parity. A unit packing dominated by \(x/\tau\) is a convex combination of join vectors whose edge marginals are at most \(x/\tau\).
+
+\begin{theorem}\label{forest}
+Suppose \(x\in Q(\tau,u)\) and a forest \(T\)-join \(J\) has weight \(\lambda>0\) in a unit packing dominated by \(x/\tau\). The set \(Q_J(\tau,u)\) has a flow formulation of size \(O(n(n+m))\). For every \(z\in Q_J(\tau,u)\),
+\[
+ (1-\theta)x+\theta z\in Q(\tau,u)
+       \qquad\left(0\le\theta\le\frac{2\lambda}{1+2\lambda}\right).
+\]
+A forest and packing with \(\lambda\ge1/(m+1)\) can be found in strongly polynomially many operations.
+\end{theorem}
+
+The application concerns the EGRES problem of maximizing \(w^\mathsf Tx\) over the perfect matching polytope \(P_{\rm PM}(G)\) subject to \(x\le u\) \cite{egres}. In Jüttner's unit packing formulation, a convex combination of perfect matchings can use each edge up to its specified capacity \cite[Problem~2]{juttner}.
+
+\begin{samepage}
+\begin{theorem}\label{match}
+For arbitrary real capacities \(u\ge0\) and weights \(w\), box-constrained perfect matching admits an exact strongly polynomial reduction to fractional \(T\)-join packing, minimum odd cut, and explicit short-integer LPs of size \(O(n(n+m))\). The algorithm returns an optimum or decides infeasibility. Each compact LP has binary length polynomial in \(n,m\). Thus a polynomial bit-time solver gives a strongly polynomial arithmetic bound for the original problem. Section~\ref{markets} gives an implementation of these LP calls using minimum-cost flow, rational projections and integer updates.
+\end{theorem}
+
+\end{samepage}
+
+\section{Flow copies and slack on the omitted cuts}
+
+\begin{proof}[Proof of Theorem~\ref{forest}]
+For \(e\in J\), contract all edges of \(J\setminus\{e\}\). In the resulting graph \(G_e\), discard loops and retain edge labels and parallel edges. The endpoints \(s_e,t_e\) of \(e\) remain distinct because \(J\) is a forest. Cuts separating \(s_e,t_e\) correspond precisely to original cuts whose only crossing edge of \(J\) is \(e\). Requiring an \(s_e,t_e\) flow of value \(\tau\) in \(G_e\) therefore enforces exactly those cuts. Represent each undirected edge by two opposite arcs, each of capacity \(z_a\) for original edge \(a\). Capacities are imposed separately in each copy. By max-flow/min-cut the simultaneous formulation projects onto \(Q_J(\tau,u)\), and \(|J|\le n-1\) gives the claimed size.
+
+Every join crosses a \(T\)-odd cut an odd number of times. An omitted cut meets \(J\) at least three times and each other packed join at least once. Its capacity at \(x\) is at least \(\tau(3\lambda+1-\lambda)=\tau(1+2\lambda)\). At \(z\) it is nonnegative. The claimed step preserves this cut because \((1-\theta)(1+2\lambda)\ge1\). The retained cuts and box bounds follow by convexity.
+
+When \(T=\varnothing\), take the empty forest with unit weight. All constraints are box bounds. For nonempty \(T\), apply Barahona's packing algorithm with capacities \(x/\tau\). Its maximum mass is the minimum \(T\)-odd cut capacity, at least one, so a unit mass can be retained. Delete cycles from each join. If there are more than \(m+1\) positive weights, use dependence of the augmented columns \((1,\chi^J)\) to vary the weights until a positive weight becomes zero. This preserves their sum and all resulting edge marginals. The packing algorithm supplies polynomially many columns, so the eliminations take polynomially many arithmetic operations and some remaining weight is at least \(1/(m+1)\). For rational data one can obtain the same reduction by successive eliminations on independent columns with one incoming column. The retained weights solve an independent subsystem with the accumulated rational marginal vector as right-hand side, giving polynomial encoding length by the minor bound.
+\end{proof}
+
+\paragraph{Sharpness.}
+In \(K_4\) with \(T=V=\{a,b,c,d\}\), pack the three perfect matchings and the star \(J=\delta(b)\), each with weight \(1/4\). Its edge marginal \(x\) has value \(1/2\) on each spoke and \(1/4\) on each rim edge. The relaxation for the star retains the singleton cuts of the three leaves. Give the rim edges value \(1/2\) and the spokes zero to obtain \(z\) in the box \(u=\one\). Every retained cut has value one at both endpoints. The center cut at the mixture has value \(3(1-\theta)/2\), so the largest feasible step is \(1/3=2\lambda/(1+2\lambda)\).
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=.77\linewidth]{figures/forest.pdf}
+\caption{Each triangle edge has the marked rim value and each spoke the marked spoke value. The only dropped cut, up to complementation, separates \(b\) from the triangle.}\label{sharp}
+\end{figure}
+
+\section{Compression and the matching face}
+
+We state explicitly how the numerical scale is removed. In a common orientation \(Ax\le B\xi\) of the odd-cut and box rows, \(A\) has entries in \(\{0,\pm1\}\), and \(\xi=(1,u)\) supplies the threshold and capacities. For a square independent row basis \(I\), write \(x_I=A_I^{-1}B_I\xi\). Multiplying a slack by \(|\det A_I|\) yields an integer linear form in \(\xi\). Multiplying any coordinate of \(A_I^{-\mathsf T}w'\) by the same positive number gives an integer linear form in the chosen maximization objective \(w'\). Cofactor expansion bounds all their coefficients by \(H=4(m+2)!(m+2)^2\). Each inverse numerator is an \((m-1)\)-minor, evaluating a row uses at most \(m\) entries, and a right-hand-side coordinate occurs in at most \(m\) basis rows. For minimization take \(w'=-c\).
+
+Apply Frank--Tardos sign compression \cite{ft}, using the real comparison-and-addition implementation of Fischer, Polak and Schmidt \cite[\S3.1]{fps}, separately to \(\xi\) and the objective. With norm cutoff \((m+1)H+1\), it preserves the sign of every required integer form, including zeros, in \(\operatorname{poly}(m,\log H)\) operations and returns integers of polynomial bit length. Write \((\tau,\bar u)\) and \(\bar c\) for the compressed threshold/capacities and cost. The threshold remains positive and the capacities remain nonnegative. For every independent basis, all its primal slacks have the same signs before and after compression. The signs of its dual multipliers likewise agree. These statements quantify over all odd cuts without listing them.
+
+To pass from matching to the dominant take \(T=V\) for even \(n\). In the unit dominant every point is a convex combination of joins plus a nonnegative surplus. Every \(V\)-join has at least \(n/2\) edges, with equality precisely for a perfect matching. Thus the intersection with \(\one^\mathsf T x=n/2\) is \(P_{\rm PM}(G)\), also after imposing the box. For \(m\ge1\) put
+\[
+          C=m!(1+\|w\|_1),\qquad c=C\one-w .
+\]
+Minimizing \(c^\mathsf T x\) first minimizes total edge mass and then maximizes \(w^\mathsf T x\) on its minimum face. In fact every edge direction of the bounded polytope is proportional to an integer vector \(d\) of signed \((m-1)\)-minors, with \(\|d\|_\infty\le(m-1)!\). If \(\one^\mathsf Td\ne0\), its magnitude is at least one and \(C\) dominates \(|w^\mathsf Td|\). On mass-preserving edges the comparison is exactly the weight comparison. The improving-edge criterion at vertices gives the asserted lexicographic optimum. A returned minimizer of mass greater than \(n/2\) certifies that the matching face is empty. Odd \(n\), the empty graph, and edgeless graphs are decided directly.
+
+\section{Convergence to an exact vertex}
+
+For the compressed instance use a minimum \(T\)-odd cut at \(\bar u\) to test feasibility. By monotonicity, failure at \(\bar u\) makes the entire box infeasible. Otherwise start at \(x=\bar u\). At each iteration choose a forest of weight at least \(1/(m+1)\), minimize \(\bar c^\mathsf Tz\) in its compact relaxation, and set
+\[
+        x^+=(1-\theta)x+\theta z,\qquad \theta=\frac{2}{m+3}.
+\]
+If \(v^*\) denotes the minimum in \(Q(\tau,\bar u)\), then \(\bar c^\mathsf Tz\le v^*\). Theorem~\ref{forest} and linearity give
+\[
+      0\le\bar c^\mathsf T x^+-v^*
+                 \le(1-\theta)(\bar c^\mathsf T x-v^*).
+\]
+Let \(B_0=\max\{1,\sum_e|\bar c_e|\bar u_e\}\). The initial gap is at most \(B_0\). Every vertex is the solution of an integer basis system with determinant of magnitude at most \(m!\), so two distinct vertex objective values differ by at least \((m!)^{-2}\). Take enough iterations that \(B_0(1-\theta)^k<(m!)^{-2}\). In particular \(O(m\log(2+B_0(m!)^2))\) iterations suffice. Each relaxation depends on the iterate only through the graph choice \(J\). Its coefficients and right-hand sides have uniform polynomial bit length, so its solver can return a point of polynomial bit length. Multiplying their common denominators over the polynomially many weighted averages still gives polynomial bit length.
+
+\begin{lemma}\label{vertex}
+From any rational feasible point of the compressed system, one can reach a vertex of no greater cost in at most \(m\) line searches using polynomially many minimum odd-cut computations.
+\end{lemma}
+\begin{proof}
+Keep independent tight rows. While fewer than \(m\) are known, choose a nonzero integer direction \(d\) in their common kernel, with sign such that \(\bar c^\mathsf Td\le0\). Independent columns and cofactors supply such a direction of magnitude at most \(m!\) per coordinate. Move to the furthest feasible point on \(x+rd,\ r\ge0\). A blocking row there has nonzero inner product with \(d\), hence increases the rank even when the step is zero.
+
+Here are details for finding that row. At a feasible box endpoint \(U\), a box row blocks. Otherwise maintain \(0\le L\le r^*<H\le U\), where \(L\) is feasible and \(H\) infeasible, initially \(0,U\). Simulate a minimum odd-cut algorithm \cite{pr} symbolically on the open interval. A cut tree can use a max-flow routine based on augmentations, additions, subtractions and comparisons of capacities. With capacities \(x_e+rd_e\), each compared quantity is affine in \(r\) on the current branch. At a comparison root inside \((L,H)\), test feasibility by an ordinary minimum odd-cut call. Keep the open subinterval on the side that still brackets the boundary, retaining the root as the new endpoint. The comparison now has a definite sign throughout the open interval. Ties that hold identically use the same tie rule as the numeric algorithm. This is parametric search in one parameter \cite{meg}.
+
+The final returned cut is minimum on the remaining open interval and, by continuity, at its endpoints. Its affine value is at least \(\tau\) at \(L\) and less than \(\tau\) at \(H\). Solving for equality yields \(r^*\) and a blocking cut. Nonnegative edge capacities throughout the box interval justify each invocation. Each simulated comparison costs at most one numeric cut call. The cut and box rows have entries of magnitude at most one. A maximal step therefore adds to the point's common denominator at most the factor \(|a d|\le m\,m!\) for its blocking row \(a\). At most \(m\) such factors are needed.
+\end{proof}
+
+Apply Lemma~\ref{vertex} after the contraction phase. The resulting vertex has gap less than the spacing between distinct vertex objectives, so is optimal.
+
+\section{A sparse dual certificate and recovery}
+
+Let \(\bar x\) be the optimal compressed vertex. Choose a heavy forest once more. The corresponding compact relaxation has the same optimum because a strictly better point in it would give a strictly better feasible mixture by Theorem~\ref{forest}. Obtain an optimal dual of this compact LP. For the cap rows let the multipliers be \(p_a\ge0\). Dualizing the flow copies and eliminating the opposite directed capacity multipliers gives a node potential \(\pi^e\) for each copy, with
+\[
+ \sum_{e\in J}|\pi^e_i-\pi^e_j|\le \bar c_a+p_a
+          \quad\text{on each original edge }a .
+\]
+Here \(i,j\) are the contracted endpoints in that summand and a loop contributes zero. Indeed the two directed multipliers dominate the positive and the negative parts of one potential difference. Their minimum sum is its magnitude. The dual objective is
+\(\tau\sum_e(\pi^e_{s_e}-\pi^e_{t_e})-\bar u^\mathsf Tp\).
+A negative terminal difference can be replaced by zero using a constant potential, so at optimum each difference may be taken nonnegative. Clip each potential to the interval between its terminal values. This preserves the objective and weakly decreases every edge difference.
+
+Sort the distinct potential levels in each copy. For each pair of consecutive levels put the width of the level interval on the corresponding upper level cut. These cuts separate \(s_e,t_e\), hence lift to \(T\)-odd cuts in \(G\). The widths of intervals crossing an edge sum to its clipped absolute potential difference. The widths in an entire copy sum to the terminal difference. This gives a dual on original cap and odd-cut rows with the same objective. Any remaining dual inequality slack is a multiplier on a nonnegativity row.
+
+All positive multipliers at optimum lie on rows tight at \(\bar x\). If their normals are dependent, vary their coefficients along a dependence until one vanishes while all stay nonnegative. The dual objective is preserved because the rows are tight at \(\bar x\). Extend the resulting independent rows to an active basis \(I\). For this extension test small perturbations \(\bar x\pm\epsilon d\) in a basis of their common kernel by box and odd-cut separation. If the rank is deficient at a vertex at least one sign of some direction violates an active row. With \(Q\) a common denominator of \(\bar x\), choose \(\epsilon<1/(Q(1+m\|d\|_\infty))\) so a slack row remains satisfied. This discovers a new independent row within polynomially many tests. Every new basis multiplier is initially zero.
+
+Solving \(A_Ix=B_I(1,u)\) and the transposed basis equations for the original objective recovers a feasible primal and a sign-feasible dual by the compression argument. They satisfy complementary slackness. Checking \(\one^\mathsf T x=n/2\) finishes the matching optimization. A nonempty compressed bounded polytope has a feasible basis, and feasible bases correspond in both directions, so the initial infeasibility decision transfers as well. This proves the reduction in Theorem~\ref{match}. Compression and recovery use polynomially many operations on real input data. For rational input the intermediate encodings have polynomial length.
+
+\section{An explicit solver for the compact systems}\label{markets}
+
+The compact systems have graph-bounded binary length. Their LP calls can be implemented with rational projections, bounded coordinate updates and minimum-cost flow. We measure the cost of these operations against the encoding length of one compact system.
+
+For rational \(Ax\le b\), form the subspace
+\[
+       L=\{(tb-Ax,t): t\in\R,\ x\in\R^d\}\subseteq\R^N .
+\]
+At each coordinate \(i\), precisely one of \(L,L^\perp\) contains a nonnegative vector positive at \(i\). This is the subspace form of Farkas' alternative (apply separation to the feasibility of \(y\in L,\ y\ge0,\ y_i=1\)). Orthogonality excludes simultaneous witnesses. At the last coordinate a positive witness in \(L\) yields a feasible point by division by \(t\). A positive witness in \(L^\perp\) is a Farkas certificate. The maximum-support problems for this pair of spaces also occur in the projection and rescaling algorithm of Peña and Soheili \cite{ps}.
+
+For a witness positive at a specified coordinate choose one of minimal support. The restriction of its subspace to that support is one-dimensional. Otherwise subtract a multiple of the witness from a second independent vector to make the latter zero at \(i\). Move from the witness in one sign of this direction to the first zero among the other positive coordinates, reducing support. Clear denominators in equations for both subspaces. If all resulting entries are bounded by \(H_0\ge1\), the cofactor formula gives integer witnesses with all positive entries at most \(N!H_0^N\). A bound \(R>1+\log_2(N!H_0^N)\) can be chosen as an integer polynomial in the explicit bit length.
+
+\paragraph{Prices and coordinate labels.}
+Give witness \(a\) a side \(h=+1\) on \(L\) and \(h=-1\) on \(L^\perp\). For \(a_i>0\), assign demand \(d_i=1+\lfloor\log_2 a_i\rfloor\) to the signed slot \((i,h)\). The procedure uses \(R\) to bound the witness demands. At a proposed rational price vector \(p\), let \(k_i=\lfloor p_i\rfloor\) and \(U=L\operatorname{diag}(2^{-k_i})\) in row-vector notation. Its orthogonal complement scales the opposite space reciprocally. At any maximizing coordinate for \(d_i-hp_i\), the scaled witness has entry at least one quarter of its largest entry. Indeed
+\[
+   \log_2(a_i2^{-hk_i})=d_i-hp_i-1+\{\log_2 a_i\}+h\{p_i\},
+\]
+and the last two terms vary over an interval of length two. Dividing by the largest scaled entry gives a witness in the unit box with the designated coordinate at least \(1/4\).
+
+Let \(P\) be the orthogonal projection onto \(U\), computed by rational elimination as \(D^\mathsf T(DD^\mathsf T)^{-1}D\) for an independent row basis \(D\), with \(P=0\) for the zero space. Set \(\epsilon=1/(64N)\). To label coordinate \(i\), start \(v=0\) and set \(y=\epsilon Pv\). Test \(0\le y\le1,\ y_i\ge1/4\). If all violations are at most \(\epsilon\), return \(+\). Otherwise choose the first violated signed coordinate row \(e^\mathsf Ty\le b_e\) with violation greater than \(\epsilon\), subtract \(e\) from the integer vector \(v\), and repeat. Return \(-\) after \(4096N^3+1\) unsuccessful updates.
+
+If \(a\in U\) is a normalized witness at \(i\), then \(e^\mathsf T(y-a)>\epsilon\). Updating \(y\) to \(y-\epsilon Pe\) decreases \(\|y-a\|^2\) by more than \(\epsilon^2\), since \(P(y-a)=y-a\) and \(\|Pe\|\le1\). The initial squared distance is at most \(N\), so the test must return \(+\). If \(z\in U^\perp\) is a normalized witness at \(i\), any point passing the test would have \(z^\mathsf Ty\ge1/16-N\epsilon>0\), contradicting orthogonality. Thus every maximizing slot of every witness receives its true sign.
+
+\paragraph{A flow for a price update.}
+We use the extremal-price theorem and its recursive market algorithm in \cite[\emph{Learning from extremal prices}]{prices}. In its oracle model a hypothesis assigns integer demands in \([-R,R]\) to a nonempty set of signed coordinates. Whenever its maximum surplus is nonnegative, every maximizing slot must receive the sign of its side. The recursion returns \(p^*\) with all such consistent hypotheses satisfied, meaning \(h p_i^*\ge d_i\) on their slots. The labels just proved are consistent with every witness. As each \(d_i\ge1\), \(\operatorname{sgn}p_i^*\) identifies the side of every coordinate.
+
+We describe the market minimization required at each internal query. Each expert guesses four signed coordinates and their demands, and possibly a signed coordinate, demand and earlier level for a threshold. There are \(O(D_0N^5(2R+1)^5)\) experts at depth bound \(D_0=O(\log(2N))\). This is polynomial for the compact LPs here. With the history fixed, the nonconstant options have utilities \(a_{es}-h p_i\), \(s=(i,h)\), and every expert has an outside option zero. The constants are guessed demands less thresholds, each threshold being zero or a guessed demand less a signed history price. The recursive update requires any exact minimizer of the wealth-weighted sum of maximum utilities. At a tie the gain is the least payoff among maximizing options, as in the extremal-price theorem.
+
+Temporarily separate the two signs of each price and write \(\bar s=(i,-h)\). Define
+\[
+  \Psi(z)=\sum_e w_e\max\{0,\max_s(a_{es}-z_s)\},\qquad
+  F(z)=\Psi(z)+\Psi((-z_{\bar s})_s),
+\]
+with the maximum taken over active options. The convex function \(F\) is invariant under \(z_s\mapsto-z_{\bar s}\). Averaging a minimizer with its image gives a minimizer on \(z_s=-z_{\bar s}\), where \(F\) is twice the required market objective. For each expert add potentials \(q_e^-\le0\le q_e^+\) and impose, for each option,
+\[
+              z_s-q_e^-\ge a_{es},\qquad q_e^+-z_{\bar s}\ge a_{es}.
+\]
+Minimizing \(\sum_e w_e(q_e^+-q_e^-)\) gives exactly \(\min F\). If \(K_0=2R+\max_{\rm history}\|p\|_\infty\), use zero for the empty history. All \(|a_{es}|\le K_0\). Clamping every \(z_s\) to \([-K_0,K_0]\) cannot increase either maximum. Lifting a value below the lower bound decreases its first utility, while its reflected utility stays nonpositive. The upper bound is symmetric. Hence box bounds of size \(K_0\) on \(z\) and \(2K_0\) on \(q\) preserve the optimum.
+
+With a fixed zero-potential node these are network difference constraints. For a row \(z_v-z_u\ge c_{uv}\) add an arc \(u\to v\) of profit \(c_{uv}\). The transshipment dual has net node inflows equal to the coefficients of the potential objective, with the zero node absorbing any imbalance. The box arcs ensure strong connectivity. Feasible potentials imply that no directed cycle has positive profit. An optimal flow can be made acyclic by deleting cycles, so each arc carries at most the sum of the positive demands. Capacities one greater than that sum suffice. A minimum-cost flow algorithm \cite{orlin} with negated profits solves the transshipment. Delete any positive-flow cycles and add residual reverse arcs of opposite profit for every positive original flow. Since no upper bound now binds and the solution is optimal, the residual graph has no positive-profit cycle. Longest distances from the zero node give feasible potentials with equality on every positive-flow arc. This recovers optimal potentials and hence an exact price minimizer.
+
+With a common denominator \(2^j\) for history prices (integral at the start), the arc profits have this denominator too. Distances are sums of arc profits, and averaging the two signed prices costs at most one further bit. Each new depth increases the magnitude bound by at most \(2R\). Coordinatewise medians of returned prices preserve both bounds. Prices thus have magnitude \(O((D_0+1)R)\) and \(O(D_0)\) fractional bits. The published recursion has constant branching below the root, logarithmic depth and \(O(1+\log(\#\text{experts}))\) root rounds. Its wealth updates use fixed dyadic factors and additions. Across the polynomially many nodes the common denominator has polynomial bit length and total wealth is bounded by its initial value. All scalings, comparisons and flow data in this implementation consequently have polynomial bit cost.
+
+\paragraph{Retrieving the optimum.}
+To retrieve a nonnegative witness on a specified side, try setting each other coordinate to zero, retaining the restriction if the specified coordinate still admits a positive witness. Each trial calls the side test for the newly restricted space. A rejected restriction cannot become feasible after further coordinates are fixed to zero. At the end the surviving witness has minimal support and the restricted space has dimension one, as proved above. Linear equations supply the witness and, in the homogeneous primal formulation, the corresponding original variables. For an LP of finite optimum, seek a simultaneous primal feasible and dual feasible pair with equal objectives by the same feasibility procedure. Both systems here have short rational data. This gives the exact optimizer and multipliers used in the contraction and recovery steps. In this implementation the graph-dependent computations consist of cut, packing and flow routines, sign compression, exact linear algebra and bounded integer updates.
+
+\clearpage
+\begin{thebibliography}{99}
+\bibitem{bar} F. Barahona. \href{https://doi.org/10.1137/S0895480102409619}{Fractional packing of \(T\)-joins}. \emph{SIAM J. Discrete Math.} 17 (2004), 661--669.
+
+\bibitem{ej} J. Edmonds and E. L. Johnson. \href{https://doi.org/10.1007/BF01580113}{Matching, Euler tours and the Chinese postman}. \emph{Math. Programming} 5 (1973), 88--124.
+
+\bibitem{egres} EGRES Open. \href{https://github.com/bespokelabsai/conjecture-bench/blob/main/problems/extended-catalog/egres-open/egres-0105.json}{Maximum weight bounded fractional matching}. EGRES open problem, revision 1619.
+
+\bibitem{fps} N. Fischer, A. Polak and J. Schmidt. \href{https://arxiv.org/abs/2610.10153}{3SUM is really hard: a real-to-integer reduction}. arXiv:2610.10153, 2026.
+
+\bibitem{ft} A. Frank and É. Tardos. \href{https://doi.org/10.1007/BF02579200}{An application of simultaneous Diophantine approximation in combinatorial optimization}. \emph{Combinatorica} 7 (1987), 49--65.
+
+\bibitem{juttner} A. Jüttner. \href{https://www.renyi.hu/~emlektab/emlektabla17.pdf}{Fractional packing of perfect matchings}. 17th Emléktábla Workshop, problem sheet, p. 2.
+
+\bibitem{meg} N. Megiddo. \href{https://doi.org/10.1287/moor.4.4.414}{Combinatorial optimization with rational objective functions}. \emph{Math. Oper. Res.} 4 (1979), 414--424.
+
+\bibitem{prices} OpenAI. \href{https://github.com/openai/math/tree/main/preprints/Strongly-polynomial-linear-programming-November-24-2026}{Strongly polynomial linear programming}. Preprint, November 24, 2026.
+
+\bibitem{orlin} J. B. Orlin. \href{https://doi.org/10.1287/opre.41.2.338}{A faster strongly polynomial minimum cost flow algorithm}. \emph{Oper. Res.} 41 (1993), 338--350.
+
+\bibitem{pr} M. W. Padberg and M. R. Rao. \href{https://doi.org/10.1287/moor.7.1.67}{Odd minimum cut-sets and \(b\)-matchings}. \emph{Math. Oper. Res.} 7 (1982), 67--80.
+
+\bibitem{ps} J. Peña and N. Soheili. \href{https://arxiv.org/abs/2003.08911}{Projection and rescaling algorithm for finding maximum support solutions to polyhedral conic systems}. \emph{Math. Oper. Res.} 47 (2022), 3304--3316.
+
+\bibitem{ve} P. Ventura and F. Eisenbrand. \href{https://www.iasi.cnr.it/~ventura/PaoloVenturaFiles/papers/EV03.pdf}{A compact linear program for testing optimality of perfect matchings}.
+\end{thebibliography}
+\end{document}

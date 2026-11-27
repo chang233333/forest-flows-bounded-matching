@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: If you use these results, please cite the preprint.
+title: Forest flow relaxations for capacitated perfect matching
+authors:
+- family-names: SMC
+keywords:
+- combinatorial-optimization
+- perfect-matching
+- fractional-matching
+- matching-polytope
+- network-flow
+- t-joins
+- odd-cuts
+- strongly-polynomial
+- mathematical-optimization
+- lean4
+preferred-citation:
+  type: unpublished
+  title: Forest flow relaxations for capacitated perfect matching
+  authors:
+  - family-names: SMC
+  year: 2026
+  notes: Preprint
